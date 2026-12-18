@@ -4,7 +4,7 @@ Covert cross-process data transfer via SEC_RESERVE section commit propagation.
 
 ## Mechanism
 
-Creates a pagefile-backed section with `SEC_RESERVE` and maps `ViewShare` views into both the local and target process.  Pages committed locally with `NtAllocateVirtualMemory(MEM_COMMIT)` propagate automatically to the target's view -- an undocumented cross-process behavior of `SEC_RESERVE` sections on Windows 10/11.  Data written to the local view is immediately readable from the target's view through shared physical pages.
+Creates a pagefile-backed section with `SEC_RESERVE` and maps `ViewShare` views into both the local and target process.  Pages committed locally with `NtAllocateVirtualMemory(MEM_COMMIT)` propagate automatically to the target's view -- an undocumented cross-process behavior of `SEC_RESERVE` sections.  Data written to the local view is immediately readable from the target's view through shared physical pages.
 
 **API sequence:**
 
