@@ -86,3 +86,12 @@ Output: `OK 0x<address> <bytes>` -- the address is in the target's address space
 | ObRegisterCallbacks | Process handle creation callback | Yes | Fires for NtOpenProcess; EDR kernel driver inspects DesiredAccess |
 | Minifilter IRP correlation | IRP_MJ_WRITE / IRP_MJ_CREATE sequences | No | Zero file I/O -- no minifilter events |
 | Behavioral correlation | Alloc+Write+Thread sequence | No | No ALLOCVM_REMOTE, no WRITEVM_REMOTE, no thread manipulation |
+
+
+## Disclaimer
+
+This tool is provided for authorized red-team engagements and security research only. Unauthorized use against systems you do not own or have explicit written permission to test is prohibited. The author assumes no responsibility for misuse or damage caused by this software.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
