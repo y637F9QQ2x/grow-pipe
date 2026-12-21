@@ -1,19 +1,20 @@
 # grow-pipe
 
-Covert cross-process data transfer via SEC_RESERVE section commit propagation.
+Covert cross-process data transfer via shared pagefile-backed section.
+
+Tested on Windows 11 Pro Insider Preview 10.0.29728 (Build 29728.1002).
 
 ## Mechanism
 
-Creates a pagefile-backed section with `SEC_RESERVE` and maps `ViewShare` views into both the local and target process.  Pages committed locally with `NtAllocateVirtualMemory(MEM_COMMIT)` propagate automatically to the target's view -- an undocumented cross-process behavior of `SEC_RESERVE` sections.  Data written to the local view is immediately readable from the target's view through shared physical pages.
+Creates a pagefile-backed section with `SEC_COMMIT` and maps `ViewShare` views into both the local and target process.  Data written to the local view is immediately readable from the target's view through shared physical pages (prototype PTE sharing).
 
 **API sequence:**
 
-1. `NtCreateSection` -- `SEC_RESERVE`, pagefile-backed, `PAGE_READWRITE`
-2. `NtMapViewOfSection` -- local `ViewShare` mapping (entire view `MEM_RESERVE`)
+1. `NtCreateSection` -- `SEC_COMMIT`, pagefile-backed, `PAGE_READWRITE`
+2. `NtMapViewOfSection` -- local `ViewShare` mapping (committed pages)
 3. `NtOpenProcess` -- target PID with `PROCESS_VM_OPERATION` (0x0008)
 4. `NtMapViewOfSection` -- remote `ViewShare` mapping into target
-5. `NtAllocateVirtualMemory` -- local `MEM_COMMIT` on own view (propagates to target)
-6. `memcpy` -- write data to local view (pure memory operation)
+5. `memcpy` -- write data to local view (pure memory operation)
 
 ## ETW-TI Events
 
@@ -78,7 +79,7 @@ Output: `OK 0x<address> <bytes>` -- the address is in the target's address space
 | Detection Vector | Rule / Logic | Applies | Notes |
 |-----------------|-------------|---------|-------|
 | Sigma `sysmon_process_access` (ID 10) | NtOpenProcess with PROCESS_VM_OPERATION from non-system caller | Yes | Low signal alone -- VM_OPERATION without VM_WRITE is common for legitimate queries |
-| ETW-TI `MapViewRemote` | Cross-process NtMapViewOfSection with ViewShare on pagefile-backed section | Yes | Primary detection surface; correlate with preceding NtCreateSection(SEC_RESERVE) |
+| ETW-TI `MapViewRemote` | Cross-process NtMapViewOfSection with ViewShare on pagefile-backed section | Yes | Primary detection surface; correlate with preceding NtCreateSection(SEC_COMMIT) |
 | Sigma `sysmon_create_remote_thread` (ID 8) | Remote thread creation | No | Not triggered -- no threads created |
 | Sigma `sysmon_access_process` (GrantedAccess) | Access mask includes VM_WRITE (0x0020) or ALL_ACCESS | No | Only VM_OPERATION (0x0008) requested |
 | Memory scanner (Moneta/vmemscan) | MEM_MAPPED region in target with no backing file | Partial | Section is pagefile-backed MEM_MAPPED -- less anomalous than MEM_PRIVATE but detectable if scanner checks section type |
@@ -86,7 +87,6 @@ Output: `OK 0x<address> <bytes>` -- the address is in the target's address space
 | ObRegisterCallbacks | Process handle creation callback | Yes | Fires for NtOpenProcess; EDR kernel driver inspects DesiredAccess |
 | Minifilter IRP correlation | IRP_MJ_WRITE / IRP_MJ_CREATE sequences | No | Zero file I/O -- no minifilter events |
 | Behavioral correlation | Alloc+Write+Thread sequence | No | No ALLOCVM_REMOTE, no WRITEVM_REMOTE, no thread manipulation |
-
 
 ## Disclaimer
 

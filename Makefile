@@ -1,10 +1,10 @@
 # grow-pipe BOF -- SEC_RESERVE section commit propagation IPC.
 
 NAME    := grow_pipe
-COMMON  := common
+COMMON  := ../common
 
 CC_X64  := x86_64-w64-mingw32-gcc
-STRIP64 := x86_64-w64-mingw32-objcopy --strip-unneeded
+STRIP64 := objcopy --strip-unneeded
 
 CFLAGS  := -I$(COMMON) -Os -fno-jump-tables -fno-asynchronous-unwind-tables -c -DBOF
 WARN    := -Wall -Wextra
